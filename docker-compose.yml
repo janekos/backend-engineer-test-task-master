@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  job-service:
+    build:
+      context: .
+      dockerfile: job_service/Dockerfile
+    container_name: ticket-scoring-job-service
+    env_file:
+      - .env
+    volumes:
+      - ./database.db:/app/database.db
+    restart: unless-stopped
+    networks:
+      - ticket-scoring-network
+    depends_on:
+      - database-init
+
+  rpc-service:
+    build:
+      context: .
+      dockerfile: rpc_service/Dockerfile
+    container_name: ticket-scoring-rpc-service
+    ports:
+      - "${RATING_SERVICE_GRPC_PORT:-50051}:${RATING_SERVICE_GRPC_PORT:-50051}"
+    env_file:
+      - .env
+    volumes:
+      - ./database.db:/app/database.db
+    restart: unless-stopped
+    networks:
+      - ticket-scoring-network
+    depends_on:
+      - database-init
+      - job-service
+
+  # Initialize database and ensure it exists
+  database-init:
+    image: alpine:latest
+    container_name: ticket-scoring-db-init
+    volumes:
+      - ./database.db:/app/database.db
+    command: >
+      sh -c "
+        apk add --no-cache sqlite &&
+        echo 'Database file exists at /app/database.db' &&
+        sqlite3 /app/database.db '.tables'
+      "
+    networks:
+      - ticket-scoring-network
+
+networks:
+  ticket-scoring-network:
+    driver: bridge
+
+volumes:
+  database-data:
+    driver: local

@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package rpc_service;
+option go_package = "homework/rpc_service/proto/rpc_service";
+import "google/protobuf/timestamp.proto";
+
+service RatingService {
+  rpc AggregatedScoresOverPeriod (PeriodRequest) returns (AggregatedScoresOverPeriodResponse);
+  rpc OverallQualityScore (PeriodRequest) returns (OverallQualityScoreResponse);
+  rpc PeriodOverPeriodScoreChange (PeriodRequest) returns (PeriodOverPeriodScoreChangeResponse);
+  rpc ScoresByTicket (PeriodRequest) returns (ScoresByTicketResponse);
+}
+
+message PeriodRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+}
+
+message AggregatedScoresOverPeriodResponse {
+  map<string, AggregateCategoryResult> result = 1;
+}
+
+message OverallQualityScoreResponse {
+  double score = 1;
+}
+
+message PeriodOverPeriodScoreChangeResponse {
+  double score_change = 1;
+}
+
+message ScoresByTicketResponse {
+  map<int32, TicketScores> scores = 1;
+}
+
+message TicketScores {
+  map<string, double> category_scores = 1;
+}
+
+message AggregateCategoryResult {
+  int32 ratings = 1;
+  map<string, double> date_percentages = 2;
+  double score = 3;
+}
