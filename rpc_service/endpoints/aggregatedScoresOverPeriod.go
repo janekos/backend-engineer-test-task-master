@@ -1,6 +1,9 @@
 package endpoints
 
 import (
+	"context"
+	"fmt"
+	"log"
 	"ticket-scoring-service/domain/config"
 	"ticket-scoring-service/domain/models"
 	"ticket-scoring-service/domain/services"
@@ -15,37 +18,40 @@ type AggregateCategoryResult struct {
 	Score           float64
 }
 
-func AggregatedScoresOverPeriod(db *gorm.DB, start time.Time, end time.Time) map[string]AggregateCategoryResult {
+func AggregatedScoresOverPeriod(ctx context.Context, db *gorm.DB, start time.Time, end time.Time) (map[string]AggregateCategoryResult, error) {
 	cfg := config.LoadConfig()
 	ratingService := services.NewRatingService(db)
 
-	aggregates, err := ratingService.GetAggregatedRatingsByPeriod(start, end)
+	aggregates, err := ratingService.GetAggregatedRatingsByPeriod(ctx, start, end)
 	if err != nil {
-		return make(map[string]AggregateCategoryResult)
+		return nil, fmt.Errorf("failed to get aggregated ratings: %w", err)
 	}
 
-	ratingCategories, err := ratingService.GetRatingCategories()
+	ratingCategories, err := ratingService.GetRatingCategories(ctx)
 	if err != nil {
-		return make(map[string]AggregateCategoryResult)
+		return nil, fmt.Errorf("failed to get rating categories: %w", err)
 	}
 
 	if len(ratingCategories) == 0 || len(aggregates) == 0 {
-		return make(map[string]AggregateCategoryResult)
+		log.Printf("No data found for period %v to %v", start, end)
+		return make(map[string]AggregateCategoryResult), nil
 	}
 
-	ratingCategoryMap := make(map[int]string)
+	ratingCategoryMap := make(map[int64]string)
 	for _, category := range ratingCategories {
 		ratingCategoryMap[category.ID] = category.Name
 	}
 
 	if end.Sub(start).Hours() > cfg.AggregationWeeklyThresholdHours {
-		return aggregateWeekly(aggregates, ratingCategoryMap, cfg)
+		result := aggregateWeekly(aggregates, ratingCategoryMap, cfg)
+		return result, nil
 	} else {
-		return aggregateDaily(aggregates, ratingCategoryMap, cfg)
+		result := aggregateDaily(aggregates, ratingCategoryMap, cfg)
+		return result, nil
 	}
 }
 
-func aggregateWeekly(aggregates []models.DailyAggregatedRating, ratingCategories map[int]string, cfg *config.Config) map[string]AggregateCategoryResult {
+func aggregateWeekly(aggregates []models.DailyAggregatedRating, ratingCategories map[int64]string, cfg *config.Config) map[string]AggregateCategoryResult {
 	result := aggregateDaily(aggregates, ratingCategories, cfg)
 
 	for _, category := range ratingCategories {
@@ -75,7 +81,7 @@ func aggregateWeekly(aggregates []models.DailyAggregatedRating, ratingCategories
 	return result
 }
 
-func aggregateDaily(aggregates []models.DailyAggregatedRating, ratingCategories map[int]string, cfg *config.Config) map[string]AggregateCategoryResult {
+func aggregateDaily(aggregates []models.DailyAggregatedRating, ratingCategories map[int64]string, cfg *config.Config) map[string]AggregateCategoryResult {
 	result := make(map[string]AggregateCategoryResult)
 	scores := make(map[string]float64)
 
@@ -94,7 +100,7 @@ func aggregateDaily(aggregates []models.DailyAggregatedRating, ratingCategories 
 			}
 		}
 
-		categoryResult.Ratings += aggregate.RatingsCount
+		categoryResult.Ratings += int(aggregate.RatingsCount)
 		categoryResult.DatePercentages[aggregate.Time] = aggregate.Value * cfg.ScorePercentageMultiplier
 		result[category] = categoryResult
 		scores[category] += aggregate.Value

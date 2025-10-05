@@ -3,7 +3,6 @@ package jobs
 import (
 	"fmt"
 	"log"
-	"math"
 	"ticket-scoring-service/domain/config"
 	"ticket-scoring-service/domain/models"
 	"time"
@@ -38,38 +37,63 @@ func JobAggregateRatingsByPeriod(db *gorm.DB) error {
 	startDate := *latestAggregateDate
 	endDate := time.Now()
 
+	// Get all ratings in the period in a single query
+	var ratings []models.Rating
+	if err := db.Where("created_at >= ? AND created_at < ?", startDate, endDate).Find(&ratings).Error; err != nil {
+		return fmt.Errorf("failed to fetch ratings: %w", err)
+	}
+
+	if len(ratings) == 0 {
+		log.Println("JobAggregateRatingsByPeriod: No new ratings to aggregate")
+		return nil
+	}
+
+	// Group ratings by date and category
+	ratingsByDateAndCategory := make(map[string]map[int64][]models.Rating)
+
+	for _, rating := range ratings {
+		dateKey := rating.CreatedAt.Format("2006-01-02")
+		if ratingsByDateAndCategory[dateKey] == nil {
+			ratingsByDateAndCategory[dateKey] = make(map[int64][]models.Rating)
+		}
+		ratingsByDateAndCategory[dateKey][rating.RatingCategoryID] = append(
+			ratingsByDateAndCategory[dateKey][rating.RatingCategoryID], rating)
+	}
+
+	// Batch create aggregated ratings
+	var aggregatedRatings []models.DailyAggregatedRating
 	ratingsAggregated := 0
 
-	for startDate.Before(endDate) {
-		nextDate := startDate.AddDate(0, 0, 1)
+	for dateStr, categoriesMap := range ratingsByDateAndCategory {
+		date, err := time.Parse("2006-01-02", dateStr)
+		if err != nil {
+			log.Printf("Failed to parse date %s: %v", dateStr, err)
+			continue
+		}
 
-		for ratingCategoryId, ratingCategoryWeight := range ratingCategories {
-			var ratings []models.Rating
-			if err := db.Where("rating_category_id = ? AND created_at >= ? AND created_at < ?", ratingCategoryId, startDate, nextDate).Find(&ratings).Error; err != nil {
-				return fmt.Errorf("failed to fetch ratings for category %d: %w", ratingCategoryId, err)
-			}
-
-			if len(ratings) > 0 {
+		for categoryID, categoryRatings := range categoriesMap {
+			if categoryWeight, exists := ratingCategories[categoryID]; exists && len(categoryRatings) > 0 {
 				aggregatedRating := models.DailyAggregatedRating{
-					Time:             startDate,
-					RatingCategoryID: ratingCategoryId,
-					RatingsCount:     len(ratings),
-					Value:            GetCategoryPercentage(ratings, ratingCategoryWeight, cfg),
-					CalculatedAt:     nextDate,
+					Time:             date,
+					RatingCategoryID: categoryID,
+					RatingsCount:     int64(len(categoryRatings)),
+					Value:            GetCategoryPercentage(categoryRatings, categoryWeight, cfg),
+					CalculatedAt:     time.Now(),
 				}
-
-				if err := db.Create(&aggregatedRating).Error; err != nil {
-					return fmt.Errorf("failed to create aggregated rating: %w", err)
-				}
+				aggregatedRatings = append(aggregatedRatings, aggregatedRating)
 				ratingsAggregated++
 			}
 		}
-
-		startDate = nextDate
 	}
 
-	log.Println("JobAggregateRatingsByPeriod: Finished aggregating ratings by period. Aggregated", ratingsAggregated, "ratings")
+	// Batch insert all aggregated ratings
+	if len(aggregatedRatings) > 0 {
+		if err := db.CreateInBatches(aggregatedRatings, 100).Error; err != nil {
+			return fmt.Errorf("failed to create aggregated ratings: %w", err)
+		}
+	}
 
+	log.Printf("JobAggregateRatingsByPeriod: Finished aggregating ratings by period. Aggregated %d ratings", ratingsAggregated)
 	return nil
 }
 
@@ -82,19 +106,19 @@ func GetCategoryPercentage(ratings []models.Rating, categoryWeight float64, cfg 
 	var ticketScores float64
 
 	for _, rating := range ratings {
-		ticketScores += float64(math.Max(cfg.RatingScaleMinValue, math.Min(float64(rating.Rating), cfg.RatingScaleMaxValue))) * categoryWeight
+		ticketScores += rating.Rating * categoryWeight
 	}
 
 	return ticketScores / float64(len(ratings)*int(cfg.RatingScaleMaxValue))
 }
 
-func getRatingCategoryMap(db *gorm.DB) (map[int]float64, error) {
+func getRatingCategoryMap(db *gorm.DB) (map[int64]float64, error) {
 	var ratingCategories []models.RatingCategory
 	if err := db.Find(&ratingCategories).Error; err != nil {
 		return nil, fmt.Errorf("failed to fetch rating categories: %w", err)
 	}
 
-	ratingCategoryMap := make(map[int]float64)
+	ratingCategoryMap := make(map[int64]float64)
 	for _, category := range ratingCategories {
 		ratingCategoryMap[category.ID] = category.Weight
 	}

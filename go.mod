@@ -3,7 +3,6 @@ module ticket-scoring-service
 go 1.23.4
 
 require (
-	github.com/mattn/go-sqlite3 v1.14.24
 	github.com/robfig/cron/v3 v3.0.1
 	google.golang.org/grpc v1.69.4
 	google.golang.org/protobuf v1.35.1
@@ -14,6 +13,7 @@ require (
 require (
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
+	github.com/mattn/go-sqlite3 v1.14.24 // indirect
 	golang.org/x/net v0.30.0 // indirect
 	golang.org/x/sys v0.26.0 // indirect
 	golang.org/x/text v0.21.0 // indirect
