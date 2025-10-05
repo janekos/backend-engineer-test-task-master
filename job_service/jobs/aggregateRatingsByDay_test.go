@@ -190,7 +190,7 @@ func TestGetLatestAggregateDate(t *testing.T) {
 	t.Run("has aggregated data", func(t *testing.T) {
 		// Clean up previous test data
 		db.Exec("DELETE FROM ratings")
-		
+
 		// Create an aggregated rating
 		aggregate := models.DailyAggregatedRating{
 			Time:             time.Date(2025, 1, 20, 0, 0, 0, 0, time.UTC),
@@ -259,7 +259,7 @@ func TestJobAggregateRatingsByPeriod_Integration(t *testing.T) {
 	// Create ratings for yesterday (so they'll be picked up by aggregation)
 	now := time.Now()
 	yesterday := now.AddDate(0, 0, -1)
-	
+
 	ratings := []models.Rating{
 		{Rating: 5.0, CreatedAt: yesterday, TicketID: 1, RatingCategoryID: 1, ReviewerID: 1, RevieweeID: 2},
 		{Rating: 4.0, CreatedAt: yesterday, TicketID: 2, RatingCategoryID: 1, ReviewerID: 1, RevieweeID: 2},

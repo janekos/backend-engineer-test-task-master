@@ -1,8 +1,8 @@
 package validation
 
 import (
-	pb "ticket-scoring-service/rpc_service/proto"
 	"testing"
+	pb "ticket-scoring-service/rpc_service/proto"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -127,7 +127,7 @@ func TestPeriodRequest(t *testing.T) {
 
 func TestPeriodRequestEdgeCases(t *testing.T) {
 	now := time.Now()
-	
+
 	t.Run("boundary: safe range under maximum", func(t *testing.T) {
 		// 9 years should definitely pass
 		safeStart := now.AddDate(-9, 0, 0)
@@ -135,13 +135,13 @@ func TestPeriodRequestEdgeCases(t *testing.T) {
 			StartDate: timestamppb.New(safeStart),
 			EndDate:   timestamppb.New(now),
 		}
-		
+
 		_, _, err := PeriodRequest(req)
 		if err != nil {
 			t.Errorf("Expected no error for 9 year range, got: %v", err)
 		}
 	})
-	
+
 	t.Run("boundary: clearly over maximum duration", func(t *testing.T) {
 		// 11 years should definitely fail
 		overMaxStart := now.AddDate(-11, 0, 0)
@@ -149,7 +149,7 @@ func TestPeriodRequestEdgeCases(t *testing.T) {
 			StartDate: timestamppb.New(overMaxStart),
 			EndDate:   timestamppb.New(now),
 		}
-		
+
 		_, _, err := PeriodRequest(req)
 		if err == nil {
 			t.Error("Expected error for date range over 10 years")

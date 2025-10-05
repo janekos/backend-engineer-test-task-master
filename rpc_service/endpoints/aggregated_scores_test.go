@@ -17,13 +17,13 @@ func TestMain(m *testing.M) {
 
 func TestAggregatedScoresOverPeriod_Daily(t *testing.T) {
 	db := testutil.SetupTestDB(t)
-	
+
 	// Create test data for daily aggregation
 	categories := []models.RatingCategory{
 		{ID: 1, Name: "Quality", Weight: 0.6},
 		{ID: 2, Name: "Speed", Weight: 0.4},
 	}
-	
+
 	for _, category := range categories {
 		if err := db.Create(&category).Error; err != nil {
 			t.Fatalf("Failed to seed rating category: %v", err)
@@ -95,13 +95,13 @@ func TestAggregatedScoresOverPeriod_Daily(t *testing.T) {
 
 func TestAggregatedScoresOverPeriod_Weekly(t *testing.T) {
 	db := testutil.SetupTestDB(t)
-	
+
 	// Create test data for weekly aggregation (long period)
 	categories := []models.RatingCategory{
 		{ID: 1, Name: "Quality", Weight: 0.6},
 		{ID: 2, Name: "Speed", Weight: 0.4},
 	}
-	
+
 	for _, category := range categories {
 		if err := db.Create(&category).Error; err != nil {
 			t.Fatalf("Failed to seed rating category: %v", err)

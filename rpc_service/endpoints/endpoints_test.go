@@ -72,13 +72,13 @@ func TestOverallQualityScore_EmptyDB(t *testing.T) {
 
 func TestPeriodOverPeriodScoreChange(t *testing.T) {
 	db := testutil.SetupTestDB(t)
-	
+
 	// Create rating categories
 	categories := []models.RatingCategory{
 		{ID: 1, Name: "Quality", Weight: 0.6},
 		{ID: 2, Name: "Speed", Weight: 0.4},
 	}
-	
+
 	for _, category := range categories {
 		if err := db.Create(&category).Error; err != nil {
 			t.Fatalf("Failed to seed rating category: %v", err)
@@ -86,7 +86,7 @@ func TestPeriodOverPeriodScoreChange(t *testing.T) {
 	}
 
 	now := time.Now()
-	
+
 	// Create aggregated ratings for current period (last 5 days)
 	currentPeriodAggregates := []models.DailyAggregatedRating{
 		{ID: 1, Time: now.AddDate(0, 0, -5), RatingCategoryID: 1, RatingsCount: 10, Value: 0.85, CalculatedAt: now},
@@ -133,7 +133,7 @@ func TestPeriodOverPeriodScoreChange(t *testing.T) {
 
 func TestPeriodOverPeriodScoreChange_NoPreviousData(t *testing.T) {
 	db := testutil.SetupTestDB(t)
-	
+
 	// Only create current period data
 	now := time.Now()
 	aggregates := []models.DailyAggregatedRating{

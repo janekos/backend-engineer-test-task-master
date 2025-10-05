@@ -60,7 +60,7 @@ func CreateAggregatesForPeriod(baseTime time.Time, daysBack int, idOffset int64)
 // SeedBasicData seeds the database with basic test data
 func SeedBasicData(t *testing.T, db *gorm.DB) *TestData {
 	data := CreateBasicTestData()
-	
+
 	// Seed categories
 	for _, category := range data.Categories {
 		if err := db.Create(&category).Error; err != nil {
@@ -88,13 +88,13 @@ func SeedBasicData(t *testing.T, db *gorm.DB) *TestData {
 // SeedRatingsAndAggregates seeds ratings and aggregates for testing
 func SeedRatingsAndAggregates(t *testing.T, db *gorm.DB) {
 	now := time.Now()
-	
+
 	// Create ratings for different periods
 	currentPeriodRatings := CreateRatingsForPeriod(now, 5)
 	oldRatings := []models.Rating{
 		{Rating: 2.0, CreatedAt: now.AddDate(0, 0, -15), TicketID: 1, RatingCategoryID: 1, ReviewerID: 1, RevieweeID: 2},
 	}
-	
+
 	allRatings := append(currentPeriodRatings, oldRatings...)
 	for _, rating := range allRatings {
 		if err := db.Create(&rating).Error; err != nil {
@@ -105,13 +105,13 @@ func SeedRatingsAndAggregates(t *testing.T, db *gorm.DB) {
 	// Create aggregates for current and previous periods
 	currentAggregates := CreateAggregatesForPeriod(now, 5, 0)
 	previousAggregates := CreateAggregatesForPeriod(now, 12, 10) // Different ID offset
-	
+
 	// Update previous aggregates with different values for comparison tests
 	for i := range previousAggregates {
 		previousAggregates[i].Value = 0.70 + float64(i)*0.05 // 0.70, 0.75, 0.80
 		previousAggregates[i].CalculatedAt = now.AddDate(0, 0, -7)
 	}
-	
+
 	allAggregates := append(currentAggregates, previousAggregates...)
 	for _, aggregate := range allAggregates {
 		if err := db.Create(&aggregate).Error; err != nil {
