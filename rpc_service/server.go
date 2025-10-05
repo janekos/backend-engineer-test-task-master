@@ -35,7 +35,7 @@ func StartGRPCServer() {
 	s := grpc.NewServer(
 		grpc.UnaryInterceptor(middleware.LoggingInterceptor()),
 	)
-	
+
 	// Register the handler instead of embedding in server struct
 	ratingHandler := handlers.NewRatingHandler(database)
 	pb.RegisterRatingServiceServer(s, ratingHandler)

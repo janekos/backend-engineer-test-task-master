@@ -1,8 +1,9 @@
 package validation
 
 import (
-	"time"
 	pb "ticket-scoring-service/rpc_service/proto"
+	"time"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

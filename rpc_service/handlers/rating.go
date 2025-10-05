@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	pb "ticket-scoring-service/rpc_service/proto"
 	"ticket-scoring-service/rpc_service/endpoints"
+	pb "ticket-scoring-service/rpc_service/proto"
 	"ticket-scoring-service/rpc_service/validation"
 
 	"gorm.io/gorm"
