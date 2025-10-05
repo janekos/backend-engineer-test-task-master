@@ -73,7 +73,10 @@ func (s *server) ScoresByTicket(ctx context.Context, req *pb.PeriodRequest) (*pb
 func StartGRPCServer() {
 	cfg := config.LoadConfig()
 
-	ddb := db.OpenConnection(cfg.DatabasePath)
+	database, err := db.OpenConnection(cfg.DatabasePath)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
 
 	lis, err := net.Listen("tcp", ":"+cfg.ServiceGRPCPort)
 	if err != nil {
@@ -81,7 +84,7 @@ func StartGRPCServer() {
 	}
 
 	s := grpc.NewServer()
-	pb.RegisterRatingServiceServer(s, &server{db: ddb})
+	pb.RegisterRatingServiceServer(s, &server{db: database})
 	reflection.Register(s)
 
 	log.Printf("gRPC server is running on port %s", cfg.ServiceGRPCPort)

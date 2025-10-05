@@ -2,7 +2,7 @@ package endpoints
 
 import (
 	"ticket-scoring-service/domain/config"
-	"ticket-scoring-service/domain/models"
+	"ticket-scoring-service/domain/services"
 	"time"
 
 	"gorm.io/gorm"
@@ -10,23 +10,26 @@ import (
 
 func ScoresByTicket(db *gorm.DB, start time.Time, end time.Time) map[int]map[string]float64 {
 	cfg := config.LoadConfig()
-	var ratings []models.Rating
-	db.Where("created_at >= ? AND created_at < ?", start, end).Order("created_at").Find(&ratings)
+	ratingService := services.NewRatingService(db)
 
-	var ratingCategories []models.RatingCategory
-	db.Where("deleted_at IS NULL").Find(&ratingCategories)
+	ratings, err := ratingService.GetRatingsByPeriod(start, end)
+	if err != nil {
+		return make(map[int]map[string]float64)
+	}
+
+	ratingCategories, err := ratingService.GetRatingCategories()
+	if err != nil {
+		return make(map[int]map[string]float64)
+	}
 
 	if len(ratingCategories) == 0 || len(ratings) == 0 {
 		return make(map[int]map[string]float64)
 	}
 
 	ratingCategoryNameMap := make(map[int]string)
-	for _, category := range ratingCategories {
-		ratingCategoryNameMap[category.ID] = category.Name
-	}
-
 	ratingCategoryWeightMap := make(map[int]float64)
 	for _, category := range ratingCategories {
+		ratingCategoryNameMap[category.ID] = category.Name
 		ratingCategoryWeightMap[category.ID] = category.Weight
 	}
 
@@ -34,22 +37,30 @@ func ScoresByTicket(db *gorm.DB, start time.Time, end time.Time) map[int]map[str
 	divisibleMap := make(map[int]map[string]float64)
 
 	for _, rating := range ratings {
+		categoryName, nameExists := ratingCategoryNameMap[rating.RatingCategoryID]
+		categoryWeight, weightExists := ratingCategoryWeightMap[rating.RatingCategoryID]
+
+		if !nameExists || !weightExists {
+			continue
+		}
+
 		if _, ok := result[rating.TicketID]; !ok {
 			result[rating.TicketID] = make(map[string]float64)
 			divisibleMap[rating.TicketID] = make(map[string]float64)
 		}
 
-		if _, ok := ratingCategoryNameMap[rating.RatingCategoryID]; !ok {
-			continue
-		}
+		weightedRating := float64(rating.Rating) * categoryWeight
+		maxWeightedRating := categoryWeight * cfg.RatingScaleMaxValue
 
-		result[rating.TicketID][ratingCategoryNameMap[rating.RatingCategoryID]] += float64(rating.Rating) * ratingCategoryWeightMap[rating.RatingCategoryID]
-		divisibleMap[rating.TicketID][ratingCategoryNameMap[rating.RatingCategoryID]] += ratingCategoryWeightMap[rating.RatingCategoryID] * cfg.RatingScaleMaxValue
+		result[rating.TicketID][categoryName] += weightedRating
+		divisibleMap[rating.TicketID][categoryName] += maxWeightedRating
 	}
 
 	for ticketID, categories := range result {
 		for category, rating := range categories {
-			result[ticketID][category] = rating / divisibleMap[ticketID][category]
+			if divisible := divisibleMap[ticketID][category]; divisible > 0 {
+				result[ticketID][category] = rating / divisible
+			}
 		}
 	}
 

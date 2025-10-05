@@ -3,6 +3,7 @@ package endpoints
 import (
 	"ticket-scoring-service/domain/config"
 	"ticket-scoring-service/domain/models"
+	"ticket-scoring-service/domain/services"
 	"time"
 
 	"gorm.io/gorm"
@@ -16,11 +17,17 @@ type AggregateCategoryResult struct {
 
 func AggregatedScoresOverPeriod(db *gorm.DB, start time.Time, end time.Time) map[string]AggregateCategoryResult {
 	cfg := config.LoadConfig()
-	var aggregates []models.DailyAggregatedRating
-	db.Where("time >= ? AND time < ?", start, end).Order("time").Find(&aggregates)
+	ratingService := services.NewRatingService(db)
 
-	var ratingCategories []models.RatingCategory
-	db.Where("deleted_at IS NULL").Find(&ratingCategories)
+	aggregates, err := ratingService.GetAggregatedRatingsByPeriod(start, end)
+	if err != nil {
+		return make(map[string]AggregateCategoryResult)
+	}
+
+	ratingCategories, err := ratingService.GetRatingCategories()
+	if err != nil {
+		return make(map[string]AggregateCategoryResult)
+	}
 
 	if len(ratingCategories) == 0 || len(aggregates) == 0 {
 		return make(map[string]AggregateCategoryResult)

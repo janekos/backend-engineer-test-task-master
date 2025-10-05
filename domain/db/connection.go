@@ -1,31 +1,39 @@
 package db
 
 import (
-	"log"
+	"fmt"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
-func OpenConnection(connectionString string) *gorm.DB {
+func OpenConnection(connectionString string) (*gorm.DB, error) {
 	if connectionString == "" {
-		connectionString = "../database.db?_foreign_keys=on"
+		return nil, fmt.Errorf("connection string cannot be empty")
 	}
 
-	db, dbErr := gorm.Open(
+	db, err := gorm.Open(
 		sqlite.Open(connectionString),
 		&gorm.Config{
 			DisableForeignKeyConstraintWhenMigrating: false,
 		})
 
-	if dbErr != nil {
-		log.Fatal("failed to connect database:", dbErr)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
 
-	return db
+	return db, nil
 }
 
-func CloseConnection(db *gorm.DB) {
-	sqlDB, _ := db.DB()
-	sqlDB.Close()
+func CloseConnection(db *gorm.DB) error {
+	sqlDB, err := db.DB()
+	if err != nil {
+		return fmt.Errorf("failed to get underlying sql.DB: %w", err)
+	}
+
+	if err := sqlDB.Close(); err != nil {
+		return fmt.Errorf("failed to close database connection: %w", err)
+	}
+
+	return nil
 }

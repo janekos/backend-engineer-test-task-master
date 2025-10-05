@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 	"sync"
@@ -24,39 +25,40 @@ var (
 func LoadConfig() *Config {
 	once.Do(func() {
 		instance = &Config{
-			ServiceGRPCPort:                 getEnvOrDefault("RATING_SERVICE_GRPC_PORT", "50051"),
-			DatabasePath:                    getEnvOrDefault("RATING_SERVICE_DATABASE_PATH", "database.db"),
-			RatingScaleMaxValue:             getEnvFloat64OrDefault("RATING_SCALE_MAX_VALUE", 5.0),
-			RatingScaleMinValue:             getEnvFloat64OrDefault("RATING_SCALE_MIN_VALUE", 0.0),
-			AggregationWeeklyThresholdHours: getEnvFloat64OrDefault("AGGREGATION_WEEKLY_THRESHOLD_HOURS", 720.0),
-			AggregationJobMaxRetries:        getEnvIntOrDefault("AGGREGATION_JOB_MAX_RETRIES", 3),
-			ScorePercentageMultiplier:       getEnvFloat64OrDefault("SCORE_PERCENTAGE_MULTIPLIER", 100.0),
+			ServiceGRPCPort:                 getEnv("RATING_SERVICE_GRPC_PORT"),
+			DatabasePath:                    getEnv("RATING_SERVICE_DATABASE_PATH"),
+			RatingScaleMaxValue:             getEnvFloat64("RATING_SCALE_MAX_VALUE"),
+			RatingScaleMinValue:             getEnvFloat64("RATING_SCALE_MIN_VALUE"),
+			AggregationWeeklyThresholdHours: getEnvFloat64("AGGREGATION_WEEKLY_THRESHOLD_HOURS"),
+			AggregationJobMaxRetries:        getEnvInt("AGGREGATION_JOB_MAX_RETRIES"),
+			ScorePercentageMultiplier:       getEnvFloat64("SCORE_PERCENTAGE_MULTIPLIER"),
 		}
 	})
 	return instance
 }
 
-func getEnvOrDefault(key, defaultValue string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
+func getEnv(key string) string {
+	value := os.Getenv(key)
+	if value == "" {
+		panic(fmt.Sprintf("missing env var: %s", key))
 	}
-	return defaultValue
+	return value
 }
 
-func getEnvFloat64OrDefault(key string, defaultValue float64) float64 {
-	if value := os.Getenv(key); value != "" {
-		if parsed, err := strconv.ParseFloat(value, 64); err == nil {
-			return parsed
-		}
+func getEnvFloat64(key string) float64 {
+	value := getEnv(key)
+	parsed, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		panic(fmt.Sprintf("invalid float for %s: %s", key, value))
 	}
-	return defaultValue
+	return parsed
 }
 
-func getEnvIntOrDefault(key string, defaultValue int) int {
-	if value := os.Getenv(key); value != "" {
-		if parsed, err := strconv.Atoi(value); err == nil {
-			return parsed
-		}
+func getEnvInt(key string) int {
+	value := getEnv(key)
+	parsed, err := strconv.Atoi(value)
+	if err != nil {
+		panic(fmt.Sprintf("invalid int for %s: %s", key, value))
 	}
-	return defaultValue
+	return parsed
 }

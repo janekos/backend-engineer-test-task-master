@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 package rpc_service;
-option go_package = "ticket-scoring-service/rpc_service/proto/rpc_service";
+option go_package = "ticket-scoring-service/rpc_service/proto";
 import "google/protobuf/timestamp.proto";
 
 service RatingService {

@@ -2,16 +2,18 @@ package enums
 
 type Calculation int
 
-var CalculationEnum = struct {
-	Ticket Calculation
-	Period Calculation
-}{
-	Ticket: 0,
-	Period: 1,
-}
+const (
+	CalculationTicket Calculation = iota
+	CalculationPeriod
+)
 
-func (p Calculation) String() string {
-	return [...]string{
-		"Ticket",
-		"Period"}[p]
+func (c Calculation) String() string {
+	switch c {
+	case CalculationTicket:
+		return "Ticket"
+	case CalculationPeriod:
+		return "Period"
+	default:
+		return "Unknown"
+	}
 }
