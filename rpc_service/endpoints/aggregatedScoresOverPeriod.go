@@ -1,8 +1,8 @@
 package endpoints
 
 import (
-	"homework/domain/config"
-	"homework/domain/models"
+	"ticket-scoring-service/domain/config"
+	"ticket-scoring-service/domain/models"
 	"time"
 
 	"gorm.io/gorm"
@@ -16,13 +16,13 @@ type AggregateCategoryResult struct {
 
 func AggregatedScoresOverPeriod(db *gorm.DB, start time.Time, end time.Time) map[string]AggregateCategoryResult {
 	cfg := config.LoadConfig()
-	var aggragates []models.DailyAggregatedRating
-	db.Where("time >= ? AND time < ?", start, end).Order("time").Find(&aggragates)
+	var aggregates []models.DailyAggregatedRating
+	db.Where("time >= ? AND time < ?", start, end).Order("time").Find(&aggregates)
 
 	var ratingCategories []models.RatingCategory
 	db.Where("deleted_at IS NULL").Find(&ratingCategories)
 
-	if len(ratingCategories) == 0 || len(aggragates) == 0 {
+	if len(ratingCategories) == 0 || len(aggregates) == 0 {
 		return make(map[string]AggregateCategoryResult)
 	}
 
@@ -32,14 +32,14 @@ func AggregatedScoresOverPeriod(db *gorm.DB, start time.Time, end time.Time) map
 	}
 
 	if end.Sub(start).Hours() > cfg.AggregationWeeklyThresholdHours {
-		return aggregateWeekly(aggragates, ratingCategoryMap, cfg)
+		return aggregateWeekly(aggregates, ratingCategoryMap, cfg)
 	} else {
-		return aggregateDaily(aggragates, ratingCategoryMap, cfg)
+		return aggregateDaily(aggregates, ratingCategoryMap, cfg)
 	}
 }
 
-func aggregateWeekly(aggragates []models.DailyAggregatedRating, ratingCategories map[int]string, cfg *config.Config) map[string]AggregateCategoryResult {
-	result := aggregateDaily(aggragates, ratingCategories, cfg)
+func aggregateWeekly(aggregates []models.DailyAggregatedRating, ratingCategories map[int]string, cfg *config.Config) map[string]AggregateCategoryResult {
+	result := aggregateDaily(aggregates, ratingCategories, cfg)
 
 	for _, category := range ratingCategories {
 		categoryResult, ok := result[category]
@@ -68,11 +68,11 @@ func aggregateWeekly(aggragates []models.DailyAggregatedRating, ratingCategories
 	return result
 }
 
-func aggregateDaily(aggragates []models.DailyAggregatedRating, ratingCategories map[int]string, cfg *config.Config) map[string]AggregateCategoryResult {
+func aggregateDaily(aggregates []models.DailyAggregatedRating, ratingCategories map[int]string, cfg *config.Config) map[string]AggregateCategoryResult {
 	result := make(map[string]AggregateCategoryResult)
 	scores := make(map[string]float64)
 
-	for _, aggregate := range aggragates {
+	for _, aggregate := range aggregates {
 		category, exists := ratingCategories[aggregate.RatingCategoryID]
 		if !exists {
 			continue

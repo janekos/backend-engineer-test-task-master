@@ -1,10 +1,10 @@
 package jobs
 
 import (
-	"homework/domain/config"
-	"homework/domain/models"
 	"log"
 	"math"
+	"ticket-scoring-service/domain/config"
+	"ticket-scoring-service/domain/models"
 	"time"
 
 	"gorm.io/gorm"

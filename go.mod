@@ -1,4 +1,4 @@
-module homework
+module ticket-scoring-service
 
 go 1.23.4
 

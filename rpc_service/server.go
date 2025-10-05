@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
-	"homework/domain/config"
-	"homework/domain/db"
-	"homework/rpc_service/endpoints"
 	"log"
 	"net"
+	"ticket-scoring-service/domain/config"
+	"ticket-scoring-service/domain/db"
+	"ticket-scoring-service/rpc_service/endpoints"
 
-	pb "homework/rpc_service/proto"
+	pb "ticket-scoring-service/rpc_service/proto"
 
 	"gorm.io/gorm"
 

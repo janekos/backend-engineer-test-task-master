@@ -11,8 +11,8 @@ CREATE TABLE ratings ( id integer PRIMARY KEY AUTOINCREMENT, rating integer NOT 
 package db
 
 import (
-	"homework/domain/models"
 	"log"
+	"ticket-scoring-service/domain/models"
 
 	"gorm.io/gorm"
 )

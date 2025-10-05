@@ -1,9 +1,9 @@
 package main
 
 import (
-	"homework/domain/config"
-	"homework/domain/db"
-	"homework/job_service/jobs"
+	"ticket-scoring-service/domain/config"
+	"ticket-scoring-service/domain/db"
+	"ticket-scoring-service/job_service/jobs"
 
 	cron "github.com/robfig/cron/v3"
 )

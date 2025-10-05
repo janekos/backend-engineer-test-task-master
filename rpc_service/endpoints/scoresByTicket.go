@@ -1,8 +1,8 @@
 package endpoints
 
 import (
-	"homework/domain/config"
-	"homework/domain/models"
+	"ticket-scoring-service/domain/config"
+	"ticket-scoring-service/domain/models"
 	"time"
 
 	"gorm.io/gorm"

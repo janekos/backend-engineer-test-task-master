@@ -1,23 +1,23 @@
 package endpoints
 
 import (
-	"homework/domain/models"
+	"ticket-scoring-service/domain/models"
 	"time"
 
 	"gorm.io/gorm"
 )
 
 func OverallQualityScore(db *gorm.DB, start time.Time, end time.Time) float64 {
-	var aggragates []models.DailyAggregatedRating
-	db.Where("time >= ? AND time < ?", start, end).Find(&aggragates)
+	var aggregates []models.DailyAggregatedRating
+	db.Where("time >= ? AND time < ?", start, end).Find(&aggregates)
 
-	if len(aggragates) == 0 {
+	if len(aggregates) == 0 {
 		return 0.0
 	}
 
 	overallScore := 0.0
 
-	for _, aggregate := range aggragates {
+	for _, aggregate := range aggregates {
 		overallScore += aggregate.Value
 	}
 
@@ -25,5 +25,5 @@ func OverallQualityScore(db *gorm.DB, start time.Time, end time.Time) float64 {
 		return 0.0
 	}
 
-	return overallScore / float64(len(aggragates))
+	return overallScore / float64(len(aggregates))
 }
