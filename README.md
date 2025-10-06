@@ -10,6 +10,8 @@ Simple service that has one job which aggregates all ticket scores daily and sto
 Service that implements 4 RPC methods intended for retrieving aggregated ticket scores in varying date ranges
 
 ### How to run
+Put your database file in the root directory and name it `database.db`.
+Or update .env file with your database connection string.
 
 #### Local Development
 ```bash
